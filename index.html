@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2b"><meta name="description" content="PhoneCare device health dashboard for Android">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PhoneCare</title>
+<style>
+:root{--green:#123b2b;--mint:#e8f0e9;--ink:#17231c;--muted:#637168;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:28px 20px 24px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:28px}header p{margin:5px 0 0;color:#d7e5da}
+main{max-width:760px;margin:auto;padding:18px}
+.device{background:white;border-radius:16px;padding:16px;box-shadow:0 2px 12px #142b1a0d;margin-bottom:14px}
+.device strong{font-size:17px}.sub{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{background:white;border-radius:15px;padding:15px;min-height:112px;box-shadow:0 2px 12px #142b1a0d}
+.metric .label{color:var(--muted);font-size:13px}.metric .value{font-size:23px;font-weight:700;margin-top:8px}
+h2{font-size:18px;margin:22px 2px 10px}
+button{width:100%;border:0;border-radius:12px;padding:14px 15px;font-size:15px;font-weight:650;background:var(--green);color:white;margin:6px 0;cursor:pointer}
+button.secondary{background:var(--mint);color:var(--green)}
+.notice{font-size:13px;line-height:1.5;color:var(--muted);background:#fff;border-left:4px solid #72927a;padding:13px;border-radius:8px;margin-top:14px}
+.result{white-space:pre-line;line-height:1.55;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(min-width:600px){main{padding:24px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><h1>PhoneCare</h1><p>Simple, honest Android health checks</p></header>
+<main>
+<section class="device"><strong>iQOO Z10x 5G</strong><div class="sub">8GB RAM · 256GB storage · Device profile</div><div class="sub" id="platform" style="margin-top:8px">Checking browser support…</div></section>
+<section class="grid">
+<div class="metric"><div class="label">Battery level</div><div class="value" id="battery">—</div><div class="sub" id="charging">Checking…</div></div>
+<div class="metric"><div class="label">Connection</div><div class="value" id="network">—</div><div class="sub">Browser-reported network</div></div>
+<div class="metric"><div class="label">Screen refresh</div><div class="value">120Hz*</div><div class="sub">Panel capability, not live rate</div></div>
+<div class="metric"><div class="label">Device memory</div><div class="value" id="memory">Restricted</div><div class="sub">Browser access only</div></div>
+</section>
+<h2>Safe maintenance</h2>
+<button id="batteryBtn">Refresh battery information</button>
+<button class="secondary" id="storageBtn">Check available storage (if supported)</button>
+<button class="secondary" id="appsBtn">Open Android app settings</button>
+<button class="secondary" id="batterySettingsBtn">Open battery settings</button>
+<button class="secondary" id="storageSettingsBtn">Open storage settings</button>
+<h2>Lag troubleshooting</h2>
+<section class="device result" id="tips">Run the checks above, then use these safe steps:
+1. Restart the phone if it has been running for many days.
+2. Keep at least 10–15% of storage free.
+3. Update apps and Funtouch OS from Settings.
+4. Check Battery usage for apps draining power in the background.
+5. If one app freezes repeatedly, update it or clear that app's cache from Android settings.
+6. If the phone is hot, pause gaming/charging and let it cool.</section>
+<button id="reportBtn">Create device health report</button>
+<section class="device result" id="report" hidden></section>
+<div class="notice"><b>Honest limitation:</b> A normal Android app or website cannot force-clear another app's private cache, kill all background apps, change CPU speed, or guarantee “zero lag”. Browser APIs vary by Android version and manufacturer. PhoneCare only shows information the system allows and opens settings for actions you approve. It does not root your phone.</div>
+</main><footer>PhoneCare · Local-first prototype · No account required</footer>
+<script>
+const $=id=>document.getElementById(id);
+$('platform').textContent=navigator.userAgent.includes('Android')?'Android browser detected':'Open this app on your Android phone for device-specific checks';
+async function battery(){
+ if(!('getBattery' in navigator)){ $('battery').textContent='Unavailable';$('charging').textContent='Browser does not expose battery API';return null;}
+ try{const b=await navigator.getBattery();$('battery').textContent=Math.round(b.level*100)+'%';$('charging').textContent=b.charging?'Charging':'Not charging';return {level:Math.round(b.level*100),charging:b.charging};}
+ catch(e){$('battery').textContent='Unavailable';$('charging').textContent='Permission/API unavailable';return null;}
+}
+$('batteryBtn').onclick=battery;
+if(navigator.connection){const c=navigator.connection;$('network').textContent=c.effectiveType||'Connected';}
+else $('network').textContent=navigator.onLine?'Online':'Offline';
+if(navigator.deviceMemory)$('memory').textContent=navigator.deviceMemory+'GB*';
+$('storageBtn').onclick=async()=>{
+ if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();const used=e.usage||0,quota=e.quota||0;alert('Browser storage used: '+(used/1073741824).toFixed(2)+' GB\\nBrowser storage quota: '+(quota/1073741824).toFixed(2)+' GB\\nThis is NOT your phone total storage.');}
+ else alert('Your browser does not expose storage estimates.');
+};
+function openIntent(action){location.href=action;}
+$('appsBtn').onclick=()=>openIntent('intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end');
+$('batterySettingsBtn').onclick=()=>openIntent('intent:#Intent;action=android.settings.BATTERY_SAVER_SETTINGS;end');
+$('storageSettingsBtn').onclick=()=>openIntent('intent:#Intent;action=android.settings.INTERNAL_STORAGE_SETTINGS;end');
+$('reportBtn').onclick=async()=>{
+ const b=await battery();
+ const lines=['PhoneCare device health report','Device profile: iQOO Z10x 5G · 8GB RAM · 256GB storage','Date: '+new Date().toLocaleString(),'Battery: '+(b?b.level+'%':'Unavailable'),'Charging: '+(b?(b.charging?'Yes':'No'):'Unavailable'),'Network: '+(navigator.connection?.effectiveType|| (navigator.onLine?'Online':'Offline')),'Browser memory estimate: '+(navigator.deviceMemory?navigator.deviceMemory+'GB':'Unavailable'),'','This report cannot read full system RAM, total storage, CPU temperature or other apps private data.'];
+ $('report').hidden=false;$('report').textContent=lines.join('\\n');
+};
+battery();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
